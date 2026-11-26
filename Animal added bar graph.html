@@ -1,0 +1,3502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorting Bar Comparison Studio — Pro Edition | Topic 25</title>
+  <style>
+    /* =====================================================================
+       1. MISSION CONTROL / DARK IDE DESIGN TOKENS & RESET (ZERO DEPENDENCIES)
+       ===================================================================== */
+    :root {
+      --bg-obsidian: #070b14;
+      --bg-deep: #0b1120;
+      --bg-card: rgba(15, 23, 42, 0.82);
+      --bg-card-solid: #111a2e;
+      --bg-terminal: #040711;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-bright: rgba(148, 163, 184, 0.34);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.18);
+      --violet: #8b5cf6;
+      --violet-soft: rgba(139, 92, 246, 0.18);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(6, 182, 212, 0.11), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(139, 92, 246, 0.1), transparent 34%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.08), transparent 42%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-obsidian); }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes sparklePop {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.22) rotate(12deg); }
+    }
+
+    /* =====================================================================
+       2. TOPBAR & NAVIGATION TABS
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(139, 92, 246, 0.22));
+      border: 1px solid rgba(6, 182, 212, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.18);
+      flex-shrink: 0;
+    }
+
+    .brand-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .topic-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid rgba(6, 182, 212, 0.42);
+    }
+
+    .brand-title {
+      font-size: clamp(1rem, 1.9vw, 1.24rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kid-jump-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      color: #1c1002;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .kid-jump-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .kid-jump-btn:active { transform: scale(0.96); }
+
+    .sound-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .sound-btn.on {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.52);
+      color: var(--emerald);
+    }
+
+    .sound-btn:hover { border-color: var(--border-bright); }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(11, 17, 32, 0.8);
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .nav-tab {
+      flex: 1 1 auto;
+      min-width: 170px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      background: var(--cyan-soft);
+      border-color: rgba(6, 182, 212, 0.52);
+      color: var(--cyan);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.16);
+    }
+
+    /* =====================================================================
+       3. LAYOUT SHELL, GLASSMORPHIC CARDS & CONTROLS
+       ===================================================================== */
+    .main-shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeSlideIn 0.24s ease;
+    }
+
+    .tab-panel.active { display: block; }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .grid-race {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .grid-studio {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .grid-race, .grid-studio { grid-template-columns: 1fr; }
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-desc {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    /* Pills & Badges */
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #17223a;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-bright);
+    }
+    .pill-cyan { background: var(--cyan-soft); color: var(--cyan); border-color: rgba(6, 182, 212, 0.45); }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(16, 185, 129, 0.5); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, 0.5); }
+    .pill-rose { background: var(--rose-soft); color: #fda4af; border-color: rgba(244, 63, 94, 0.5); }
+    .pill-violet { background: var(--violet-soft); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.5); }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      color: #03131b;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.25);
+    }
+    .btn-cyan:hover:not(:disabled) { filter: brightness(1.1); }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1a0f02;
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #031710;
+    }
+
+    .btn-ghost {
+      background: #162138;
+      color: var(--text-primary);
+      border-color: var(--border-bright);
+    }
+    .btn-ghost:hover:not(:disabled) { background: #1e2d4a; border-color: #64748b; }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.76rem; }
+
+    .select-input, .text-input {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border-bright);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .select-input:focus, .text-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.18);
+    }
+
+    .text-input { flex: 1 1 230px; min-width: 180px; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #070b14;
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .ctrl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #091022;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Dataset Input Bar */
+    .dataset-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dataset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .preset-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #131e36;
+      border: 1px solid var(--border-bright);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .preset-chip:hover { color: var(--text-primary); border-color: var(--cyan); }
+    .preset-chip.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Color Legend */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* =====================================================================
+       4. BAR CHART STAGE & ANIMATED BARS
+       ===================================================================== */
+    .chart-stage {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 12px 10px;
+      height: 270px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .chart-stage.large-stage {
+      height: 310px;
+      padding: 20px 14px 12px;
+      gap: 8px;
+    }
+
+    .bar-col {
+      flex: 1 1 0;
+      max-width: 64px;
+      min-width: 16px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bar-val {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1;
+    }
+
+    .bar-rect {
+      width: 100%;
+      border-radius: 7px 7px 3px 3px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.22);
+      transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .bar-rect.st-compare {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
+      transform: translateY(-3px);
+    }
+
+    .bar-rect.st-swap {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.65);
+      transform: translateY(-5px) scaleX(1.04);
+    }
+
+    .bar-rect.st-special {
+      background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.55);
+    }
+
+    .bar-rect.st-sorted {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+    }
+
+    .bar-idx {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    /* Telemetry Counters Row */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .metric-box {
+      background: #0a1122;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .metric-val.c-amber { color: var(--amber); }
+    .metric-val.c-rose { color: var(--rose); }
+    .metric-val.c-cyan { color: var(--cyan); }
+
+    /* Comparison Verdict Banner */
+    .verdict-banner {
+      padding: 16px 18px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(139, 92, 246, 0.12));
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.25s ease;
+    }
+
+    .verdict-banner.winner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 182, 212, 0.12));
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.14);
+    }
+
+    .verdict-text h3 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .verdict-text p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================================
+       5. TAB 2 — PYTHON CODE PANEL, VARS, PRESENTER BOX & TERMINAL LOG
+       ===================================================================== */
+    .ide-window {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .ide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #0d1529;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .mac-dots { display: flex; align-items: center; gap: 6px; }
+    .mac-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .mac-dot.r { background: #f43f5e; }
+    .mac-dot.y { background: #f59e0b; }
+    .mac-dot.g { background: #10b981; }
+
+    .ide-file {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-left: 8px;
+    }
+
+    .code-body {
+      padding: 10px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      overflow-x: auto;
+    }
+
+    .code-line {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border-left: 3px solid transparent;
+      color: #94a3b8;
+      white-space: pre;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .code-line .ln {
+      width: 20px;
+      text-align: right;
+      color: #475569;
+      font-size: 0.74rem;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .code-line .ptr {
+      width: 12px;
+      font-size: 0.7rem;
+      opacity: 0;
+      color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .code-line.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-left-color: var(--amber);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .code-line.active .ptr { opacity: 1; }
+
+    .tk-kw { color: #c084fc; font-weight: 600; }
+    .tk-fn { color: #38bdf8; }
+    .tk-num { color: #fbbf24; }
+
+    .var-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #0a1122;
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .var-chip {
+      background: #131e36;
+      border: 1px solid var(--border-bright);
+      padding: 4px 9px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+    }
+    .var-chip strong { color: var(--cyan); }
+
+    .presenter-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(6, 182, 212, 0.1));
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .presenter-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #c4b5fd;
+    }
+
+    .presenter-text {
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .terminal-log {
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      min-height: 145px;
+      max-height: 215px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .log-row { color: #cbd5e1; line-height: 1.4; }
+    .log-row.l-compare { color: #fde68a; }
+    .log-row.l-swap { color: #fda4af; font-weight: 600; }
+    .log-row.l-done {
+      color: #6ee7b7;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.12);
+      border-left: 3px solid var(--emerald);
+      padding: 4px 8px;
+      border-radius: 5px;
+    }
+
+    /* =====================================================================
+       6. TAB 3 — BIG-O TABLE & QUIZ ARENA
+       ===================================================================== */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-terminal);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 660px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 12px 14px;
+      background: #0d1529;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .bigo {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .bigo-good { background: var(--emerald-soft); color: #6ee7b7; }
+    .bigo-mid { background: var(--amber-soft); color: #fde68a; }
+    .bigo-bad { background: var(--rose-soft); color: #fda4af; }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .quiz-card {
+      background: #0c1428;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .quiz-q { font-size: 0.9rem; font-weight: 700; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+    .quiz-opt {
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: #131e36;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .quiz-opt:hover { border-color: var(--cyan); color: var(--text-primary); }
+    .quiz-opt.correct { background: var(--emerald-soft); border-color: var(--emerald); color: #a7f3d0; font-weight: 700; }
+    .quiz-opt.wrong { background: var(--rose-soft); border-color: var(--rose); color: #fecdd3; }
+
+    .fb-box { font-size: 0.79rem; padding: 9px 11px; border-radius: var(--radius-sm); line-height: 1.45; }
+    .fb-ok { background: var(--emerald-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .fb-err { background: var(--rose-soft); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+
+    /* =====================================================================
+       7. ALWAYS-ACCESSIBLE BOTTOM SECTION — KID-FRIENDLY STORY CORNER
+       ===================================================================== */
+    .kids-section {
+      margin-top: 30px;
+      background: linear-gradient(160deg, #fffbeb 0%, #fff7ed 48%, #f0f9ff 100%);
+      border: 3px solid #fbbf24;
+      border-radius: 26px;
+      padding: 26px 22px;
+      color: #1e293b;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), 0 0 36px rgba(251, 191, 36, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      scroll-margin-top: 118px;
+    }
+
+    .kids-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kids-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 2px solid #f59e0b;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kids-title {
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+    }
+
+    .kids-def-banner {
+      background: linear-gradient(135deg, #fef08a 0%, #fed7aa 100%);
+      border: 2px dashed #f97316;
+      border-radius: 18px;
+      padding: 16px 20px;
+      font-size: clamp(0.98rem, 1.5vw, 1.12rem);
+      font-weight: 700;
+      color: #431407;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      line-height: 1.45;
+    }
+
+    /* Add More Animals Builder Card */
+    .kids-builder-card {
+      background: #ffffff;
+      border: 2px solid #fed7aa;
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .kids-palette {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .animal-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #fffbeb;
+      border: 2px solid #fcd34d;
+      color: #1e293b;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .animal-pill-btn:hover {
+      background: #fef08a;
+      border-color: #f59e0b;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.22);
+    }
+    .animal-pill-btn:active { transform: scale(0.95); }
+
+    .animal-pill-height {
+      background: #f59e0b;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .custom-animal-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+    }
+
+    .custom-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .custom-field label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+    }
+
+    .kid-input, .kid-select {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .kid-input:focus, .kid-select:focus {
+      border-color: #f97316;
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+    }
+
+    .kid-height-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: #f97316;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    /* Interactive Animal Height Lineup Card */
+    .kids-game-card {
+      background: #ffffff;
+      border: 2px solid #bae6fd;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kids-speech-bubble {
+      position: relative;
+      background: #e0f2fe;
+      border: 2px solid #38bdf8;
+      border-radius: 18px;
+      padding: 14px 18px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0c4a6e;
+      text-align: center;
+      line-height: 1.45;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .kids-speech-bubble.celebrate {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #14532d;
+    }
+
+    .kids-speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 16px;
+      height: 16px;
+      background: inherit;
+      border-right: 2px solid;
+      border-bottom: 2px solid;
+      border-color: inherit;
+    }
+
+    .animal-stage {
+      background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 74%, #bbf7d0 74%, #86efac 100%);
+      border: 2px solid #7dd3fc;
+      border-radius: 18px;
+      padding: 20px 14px 14px;
+      min-height: 265px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(8px, 1.8vw, 18px);
+      overflow-x: auto;
+    }
+
+    .animal-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      min-width: 78px;
+      position: relative;
+      padding-top: 14px;
+      transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    .animal-slot:hover { transform: translateY(-4px); }
+    .animal-slot.selected { transform: translateY(-10px) scale(1.06); }
+    .animal-slot.comparing { transform: translateY(-8px); }
+    .animal-slot.swapping { transform: translateY(-12px) scale(1.07); }
+
+    .animal-remove-btn {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+      transition: transform 0.14s ease, background 0.14s ease;
+      z-index: 3;
+    }
+    .animal-remove-btn:hover { background: #dc2626; transform: scale(1.14); }
+    .animal-remove-btn:active { transform: scale(0.92); }
+    .animal-remove-btn.hidden { display: none; }
+
+    .animal-emoji {
+      font-size: 2.35rem;
+      line-height: 1;
+      filter: drop-shadow(0 4px 5px rgba(15, 23, 42, 0.18));
+    }
+
+    .animal-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .animal-pedestal {
+      width: 64px;
+      border-radius: 12px 12px 6px 6px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid #0369a1;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.08rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+      transition: height 0.28s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .animal-slot.selected .animal-pedestal {
+      background: linear-gradient(180deg, #a855f7 0%, #7c3aed 100%);
+      border-color: #5b21b6;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.55);
+    }
+
+    .animal-slot.comparing .animal-pedestal {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border-color: #b45309;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.55);
+    }
+
+    .animal-slot.swapping .animal-pedestal {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      border-color: #be123c;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.6);
+    }
+
+    .animal-slot.sorted-ok .animal-pedestal {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      border-color: #047857;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+    }
+
+    /* Celebration Banner */
+    .kids-celebration {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #dcfce7 0%, #fef08a 100%);
+      border: 2px solid #22c55e;
+      color: #14532d;
+      font-size: 0.98rem;
+      font-weight: 800;
+      text-align: center;
+      animation: fadeSlideIn 0.25s ease;
+    }
+    .kids-celebration.show { display: flex; }
+
+    .sparkle-star {
+      display: inline-block;
+      font-size: 1.25rem;
+      animation: sparklePop 1.2s infinite ease-in-out;
+    }
+
+    /* Kid-Friendly Buttons */
+    .kids-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kid-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 800;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.15s ease, background 0.15s ease;
+      user-select: none;
+    }
+    .kid-btn:active { transform: scale(0.95); }
+    .kid-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .kid-btn-magic {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #ffffff;
+      border-color: #0369a1;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+    }
+    .kid-btn-magic:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .kid-btn-play {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      border-color: #15803d;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+    }
+    .kid-btn-play:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .kid-btn-pause {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      border-color: #b45309;
+    }
+
+    .kid-btn-shuffle {
+      background: #f1f5f9;
+      color: #1e293b;
+      border-color: #cbd5e1;
+    }
+    .kid-btn-shuffle:hover:not(:disabled) { background: #e2e8f0; }
+
+    .kid-btn-add {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #ffffff;
+      border-color: #c2410c;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+    .kid-btn-add:hover { filter: brightness(1.07); }
+
+    .kid-btn-reset5 {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    .kid-btn-reset5:hover { background: #fde68a; }
+
+    /* 4 Sorting Superheroes Cards */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .hero-card {
+      border-radius: 18px;
+      padding: 16px;
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+    .hero-card.h-bubble { background: #e0f2fe; border-color: #38bdf8; }
+    .hero-card.h-select { background: #fef3c7; border-color: #fbbf24; }
+    .hero-card.h-insert { background: #dcfce7; border-color: #4ade80; }
+    .hero-card.h-quick  { background: #f3e8ff; border-color: #c084fc; }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .hero-emoji { font-size: 1.45rem; }
+    .hero-sub { font-size: 0.8rem; font-weight: 800; color: #475569; }
+    .hero-desc { font-size: 0.85rem; color: #334155; line-height: 1.45; }
+
+    /* 3-Step Kid Cheat Sheet */
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .cheat-step {
+      background: #ffffff;
+      border: 2px solid #fde68a;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .cheat-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f97316, #fbbf24);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cheat-text {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    /* Non-blocking Toast Message Box */
+    .toast-box {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 100;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      border: 1px solid var(--cyan);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .toast-box.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      padding: 6px 16px 28px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       HEADER & NAVIGATION BAR
+       ===================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="12" width="4" height="8" rx="1"></rect>
+              <rect x="10" y="6" width="4" height="14" rx="1" stroke="#8b5cf6"></rect>
+              <rect x="17" y="3" width="4" height="17" rx="1" stroke="#10b981"></rect>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <span class="topic-pill">TOPIC 25 | ALGORITHMS &amp; PROBLEM SOLVING</span>
+            <h1 class="brand-title">Sorting Bar Comparison Studio &mdash; Pro Edition</h1>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="kidJumpBtn" type="button" class="kid-jump-btn" title="Jump to Kid-Friendly Story Corner">
+            &#129490; Kid-Friendly Guide &darr;
+          </button>
+
+          <button id="soundToggleBtn" type="button" class="sound-btn on" title="Toggle Web Audio API Pitch-Mapped Sound FX">
+            <svg id="sndOnIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="sndOffIcon" style="display:none;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+            <span id="sndLabel">Sound FX: ON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Clean Tabs -->
+      <nav class="nav-tabs" role="tablist" aria-label="Studio Modes">
+        <button type="button" class="nav-tab active" role="tab" data-tab="tab-race">
+          1. Side-by-Side Bar Race
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-tab="tab-studio">
+          2. Step-by-Step Python Studio
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-tab="tab-quiz">
+          3. Big-O &amp; Quiz Arena
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN APPLICATION WORKSPACE
+       ===================================================================== -->
+  <main class="main-shell">
+
+    <!-- ===================================================================
+         TAB 1: SIDE-BY-SIDE BAR RACE (DEFAULT)
+         =================================================================== -->
+    <section id="tab-race" class="tab-panel active">
+      <div class="stack">
+
+        <!-- Shared Dataset & Race Controls Card -->
+        <div class="glass-card dataset-bar">
+          <div class="card-head" style="margin-bottom:2px;">
+            <h2 class="card-title"><span style="color:var(--cyan);">&#9881;</span> Shared Dataset &amp; Race Controls</h2>
+            <span id="datasetInfoPill" class="pill pill-cyan">7 items &bull; Custom Default</span>
+          </div>
+
+          <!-- Custom Input + Presets + Array Size -->
+          <div class="dataset-row">
+            <div class="ctrl-group" style="flex:1 1 320px;">
+              <label for="customArrayInput" style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-secondary);">Custom Array:</label>
+              <input id="customArrayInput" class="text-input" type="text" value="42, 15, 88, 23, 64, 11, 50" placeholder="e.g. 42, 15, 88, 23, 64, 11, 50" />
+              <button id="applyInputBtn" type="button" class="btn btn-cyan btn-sm">Apply</button>
+            </div>
+
+            <div class="ctrl-group">
+              <button type="button" class="preset-chip" data-preset="random">Random</button>
+              <button type="button" class="preset-chip" data-preset="reversed">Reversed</button>
+              <button type="button" class="preset-chip" data-preset="nearly">Nearly Sorted</button>
+              <button type="button" class="preset-chip" data-preset="few">Few Unique</button>
+            </div>
+
+            <div class="ctrl-group">
+              <label for="arraySizeSlider" style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-secondary);">
+                Array Size: <strong id="arraySizeVal" style="color:var(--cyan);">7</strong>
+              </label>
+              <input id="arraySizeSlider" type="range" min="5" max="14" value="7" style="width:105px;" />
+            </div>
+          </div>
+
+          <!-- Shared Race Playback Controls -->
+          <div class="ctrl-bar">
+            <div class="ctrl-group">
+              <button id="racePlayBtn" type="button" class="btn btn-cyan">
+                <span id="racePlayIcon">&#9654;</span> <span id="racePlayTxt">Play Race</span>
+              </button>
+              <button id="raceNextBtn" type="button" class="btn btn-ghost">Next Step &rarr;</button>
+              <button id="raceResetBtn" type="button" class="btn btn-ghost">&#8634; Reset</button>
+              <button id="raceGenBtn" type="button" class="btn btn-ghost">&#127922; Generate New</button>
+            </div>
+
+            <div class="ctrl-group">
+              <span style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-secondary);">
+                Speed: <strong id="raceSpeedLbl" style="color:var(--cyan);">1.0x</strong>
+              </span>
+              <input id="raceSpeedSlider" type="range" min="0.5" max="4" step="0.5" value="1" style="width:100px;" />
+            </div>
+
+            <div class="legend-row">
+              <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Default</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>Comparing</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#f43f5e;"></span>Swapping</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#8b5cf6;"></span>Pivot/Min/Key</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Sorted</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Comparison Arenas -->
+        <div class="grid-race">
+
+          <!-- Algorithm A Arena -->
+          <div class="glass-card">
+            <div class="card-head">
+              <div class="ctrl-group">
+                <span class="pill pill-cyan">ALGO A</span>
+                <select id="algoASelect" class="select-input" aria-label="Select Algorithm A">
+                  <option value="bubble" selected>Bubble Sort</option>
+                  <option value="selection">Selection Sort</option>
+                  <option value="insertion">Insertion Sort</option>
+                  <option value="quick">Quick Sort</option>
+                </select>
+              </div>
+              <span id="statusBadgeA" class="pill">Ready</span>
+            </div>
+
+            <div id="raceChartA" class="chart-stage" aria-label="Algorithm A Bar Chart"></div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Comparisons</div>
+                <div id="compA" class="metric-val c-amber">0</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Swaps / Shifts</div>
+                <div id="swapA" class="metric-val c-rose">0</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Total Steps</div>
+                <div id="stepsA" class="metric-val c-cyan">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Algorithm B Arena -->
+          <div class="glass-card">
+            <div class="card-head">
+              <div class="ctrl-group">
+                <span class="pill pill-violet">ALGO B</span>
+                <select id="algoBSelect" class="select-input" aria-label="Select Algorithm B">
+                  <option value="bubble">Bubble Sort</option>
+                  <option value="selection">Selection Sort</option>
+                  <option value="insertion" selected>Insertion Sort</option>
+                  <option value="quick">Quick Sort</option>
+                </select>
+              </div>
+              <span id="statusBadgeB" class="pill">Ready</span>
+            </div>
+
+            <div id="raceChartB" class="chart-stage" aria-label="Algorithm B Bar Chart"></div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Comparisons</div>
+                <div id="compB" class="metric-val c-amber">0</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Swaps / Shifts</div>
+                <div id="swapB" class="metric-val c-rose">0</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Total Steps</div>
+                <div id="stepsB" class="metric-val c-cyan">0</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Live Comparison Verdict Banner -->
+        <div id="verdictBanner" class="verdict-banner" role="status" aria-live="polite">
+          <div class="verdict-text">
+            <h3 id="verdictTitle">&#9878; Comparison Verdict: Ready to Race</h3>
+            <p id="verdictDesc">
+              Both algorithms will run on the exact same input array. Press <strong>Play Race</strong> or <strong>Next Step</strong> to compare their total comparisons and swaps!
+            </p>
+          </div>
+          <span id="verdictBadge" class="pill pill-cyan">Frame 0 / 0</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 2: STEP-BY-STEP PYTHON STUDIO
+         =================================================================== -->
+    <section id="tab-studio" class="tab-panel">
+      <div class="stack">
+
+        <!-- Studio Controls Header -->
+        <div class="glass-card">
+          <div class="ctrl-bar" style="margin-bottom:0;">
+            <div class="ctrl-group">
+              <label for="studioAlgoSelect" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-secondary);">Algorithm:</label>
+              <select id="studioAlgoSelect" class="select-input" aria-label="Select Studio Algorithm">
+                <option value="bubble" selected>Bubble Sort</option>
+                <option value="selection">Selection Sort</option>
+                <option value="insertion">Insertion Sort</option>
+                <option value="quick">Quick Sort</option>
+              </select>
+              <button id="studioPlayBtn" type="button" class="btn btn-cyan">
+                <span id="studioPlayIcon">&#9654;</span> <span id="studioPlayTxt">Play</span>
+              </button>
+              <button id="studioNextBtn" type="button" class="btn btn-ghost">Next Step &rarr;</button>
+              <button id="studioResetBtn" type="button" class="btn btn-ghost">&#8634; Reset</button>
+              <button id="studioGenBtn" type="button" class="btn btn-ghost">&#127922; Generate New</button>
+            </div>
+
+            <div class="ctrl-group">
+              <label for="studioSizeSlider" style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-secondary);">
+                Size: <strong id="studioSizeVal" style="color:var(--cyan);">7</strong>
+              </label>
+              <input id="studioSizeSlider" type="range" min="5" max="14" value="7" style="width:82px;" />
+
+              <label for="studioSpeedSlider" style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-secondary); margin-left:4px;">
+                Speed: <strong id="studioSpeedLbl" style="color:var(--cyan);">1.0x</strong>
+              </label>
+              <input id="studioSpeedSlider" type="range" min="0.5" max="4" step="0.5" value="1" style="width:88px;" />
+              <span id="studioStepPill" class="pill pill-cyan">Step 0 / 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-studio">
+          <!-- Left: Large Bar Chart + Presenter Narration Box -->
+          <div class="stack">
+            <div class="glass-card">
+              <div class="card-head">
+                <h2 id="studioChartTitle" class="card-title"><span style="color:var(--cyan);">&#9635;</span> Bubble Sort &mdash; Live Bar Visualizer</h2>
+                <span id="studioStatusPill" class="pill">Ready</span>
+              </div>
+
+              <div id="studioChart" class="chart-stage large-stage" aria-label="Single Algorithm Bar Chart"></div>
+
+              <div class="legend-row" style="margin-top:14px; justify-content:center;">
+                <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Unsorted</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>Comparing</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#f43f5e;"></span>Swapping / Shifting</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#8b5cf6;"></span>Pivot / Min / Key</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Sorted</span>
+              </div>
+            </div>
+
+            <!-- Live Presenter Explain Box -->
+            <div class="presenter-box">
+              <span class="presenter-label">&#127908; Live Presenter Explain Box (Read Aloud)</span>
+              <div id="presenterNarration" class="presenter-text">
+                Click Play or Next Step to trace the algorithm step by step with live narration.
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Highlighted Python Code + Live Variables + Step Log -->
+          <div class="stack">
+            <div class="ide-window">
+              <div class="ide-header">
+                <div class="mac-dots">
+                  <span class="mac-dot r"></span><span class="mac-dot y"></span><span class="mac-dot g"></span>
+                  <span id="studioCodeFile" class="ide-file">bubble_sort.py</span>
+                </div>
+                <span class="pill pill-violet">Python 3</span>
+              </div>
+              <div id="studioCodeBody" class="code-body"></div>
+              <div id="studioVarStrip" class="var-strip"></div>
+            </div>
+
+            <div class="ide-window">
+              <div class="ide-header">
+                <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-secondary);">&gt;_ Execution Step Log</span>
+                <span id="studioLogStats" class="pill">0 ops</span>
+              </div>
+              <div id="studioStepLog" class="terminal-log"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 3: BIG-O & QUIZ ARENA
+         =================================================================== -->
+    <section id="tab-quiz" class="tab-panel">
+      <div class="stack">
+
+        <!-- Big-O Complexity Comparison Table -->
+        <div class="glass-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title"><span style="color:var(--cyan);">&#128202;</span> Sorting Algorithm Complexity Comparison</h2>
+              <p class="card-desc" style="margin-bottom:0; margin-top:3px;">
+                We measure algorithm efficiency by growth in steps (Big-O notation) as array size <code>n</code> increases &mdash; not raw clock time.
+              </p>
+            </div>
+            <span class="pill pill-violet">Big-O Reference</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th>Best Time</th>
+                  <th>Average Time</th>
+                  <th>Worst Time</th>
+                  <th>Space</th>
+                  <th>When to Use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Bubble Sort</strong></td>
+                  <td><span class="bigo bigo-good">O(n)</span></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-good">O(1)</span></td>
+                  <td>Teaching &amp; tiny lists; simple neighbor-swapping intuition.</td>
+                </tr>
+                <tr>
+                  <td><strong>Selection Sort</strong></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-good">O(1)</span></td>
+                  <td>When memory writes/swaps are expensive (at most <code>n - 1</code> swaps).</td>
+                </tr>
+                <tr>
+                  <td><strong>Insertion Sort</strong></td>
+                  <td><span class="bigo bigo-good">O(n)</span></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-good">O(1)</span></td>
+                  <td>Small or <strong>nearly sorted</strong> datasets (fast &amp; adaptive).</td>
+                </tr>
+                <tr>
+                  <td><strong>Quick Sort</strong></td>
+                  <td><span class="bigo bigo-good">O(n log n)</span></td>
+                  <td><span class="bigo bigo-good">O(n log n)</span></td>
+                  <td><span class="bigo bigo-bad">O(n&sup2;)</span></td>
+                  <td><span class="bigo bigo-mid">O(log n)</span></td>
+                  <td>Large general-purpose datasets; divide-and-conquer speed.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Check Understanding Interactive 3-Question Quiz -->
+        <div class="glass-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title"><span style="color:var(--amber);">&#9733;</span> Check Your Understanding Quiz</h2>
+              <p class="card-desc" style="margin-bottom:0; margin-top:3px;">
+                Answer all 3 questions to verify your grasp of sorting algorithms and step analysis.
+              </p>
+            </div>
+            <div class="ctrl-group">
+              <span id="quizScorePill" class="pill pill-cyan">Score: 0 / 3</span>
+              <button id="quizResetBtn" type="button" class="btn btn-ghost btn-sm">&#8634; Retry Quiz</button>
+            </div>
+          </div>
+
+          <div id="quizGrid" class="quiz-grid"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ALWAYS-ACCESSIBLE BOTTOM SECTION: EXPLAIN IT TO A CHILD! (STORY CORNER)
+         =================================================================== -->
+    <section id="kids-corner" class="kids-section" aria-label="Explain It to a Child Story Corner">
+      <div class="kids-header">
+        <div>
+          <span class="kids-badge">&#129490; Kid-Friendly Story Corner</span>
+          <h2 class="kids-title">Explain It to a Child! (Sorting Made Super Easy)</h2>
+        </div>
+        <span style="font-size:0.84rem; font-weight:700; color:#9a3412; background:#ffedd5; padding:6px 13px; border-radius:999px; border:1px solid #fdba74;">
+          &#128070; Tap two neighbor animals to swap them yourself!
+        </span>
+      </div>
+
+      <!-- 1. Simple 1-Sentence Definition Banner -->
+      <div class="kids-def-banner">
+        <span style="font-size:1.75rem; flex-shrink:0;">&#128161;</span>
+        <span>
+          <strong>What is Sorting?</strong> Sorting is just like lining up your toys or animal friends from shortest to tallest so everyone fits neatly in order!
+        </span>
+      </div>
+
+      <!-- 2. Add More Animals on Demand Builder -->
+      <div class="kids-builder-card">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <h3 style="font-size:1.05rem; font-weight:800; color:#0f172a;">
+            &#10133; Add More Animals on Demand!
+          </h3>
+          <span id="kidPartyCounter" style="font-family:var(--font-mono); font-size:0.78rem; font-weight:800; color:#b45309; background:#fef3c7; padding:4px 12px; border-radius:999px; border:1px solid #f59e0b;">
+            Friends in Lineup: 5 / 10
+          </span>
+        </div>
+
+        <!-- Quick-Add Animal Palette -->
+        <div>
+          <div style="font-size:0.78rem; font-weight:800; color:#475569; margin-bottom:8px;">
+            Quick-Add Palette (Tap any friend to join!):
+          </div>
+          <div id="kidQuickPalette" class="kids-palette"></div>
+        </div>
+
+        <!-- Custom Animal Creator Form -->
+        <form id="customAnimalForm" class="custom-animal-form">
+          <div class="custom-field">
+            <label for="customAnimalEmoji">Pick Emoji</label>
+            <select id="customAnimalEmoji" class="kid-select" aria-label="Choose animal emoji">
+              <option value="🐱">🐱 Cat</option>
+              <option value="🐯">🐯 Tiger</option>
+              <option value="🐨">🐨 Koala</option>
+              <option value="🐷">🐷 Piggy</option>
+              <option value="🐮">🐮 Cow</option>
+              <option value="🐙">🐙 Octopus</option>
+              <option value="🦋">🦋 Butterfly</option>
+              <option value="🦉">🦉 Owl</option>
+              <option value="🐬">🐬 Dolphin</option>
+              <option value="🦕">🦕 Bronto</option>
+              <option value="🦘">🦘 Kangaroo</option>
+              <option value="🦔">🦔 Hedgehog</option>
+              <option value="🦩">🦩 Flamingo</option>
+              <option value="🐝">🐝 Bee</option>
+              <option value="🦄">🦄 Unicorn</option>
+            </select>
+          </div>
+
+          <div class="custom-field" style="flex:1 1 160px;">
+            <label for="customAnimalName">Animal Name</label>
+            <input id="customAnimalName" class="kid-input" type="text" maxlength="16" placeholder="e.g. Super Cat" />
+          </div>
+
+          <div class="custom-field" style="min-width:155px;">
+            <label for="customAnimalHeight" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Height (1&ndash;10)</span>
+              <span id="customHeightBadge" class="kid-height-badge">6</span>
+            </label>
+            <input id="customAnimalHeight" type="range" min="1" max="10" value="6" style="margin-top:8px;" />
+          </div>
+
+          <button type="submit" class="kid-btn kid-btn-add">
+            &#10133; Add to Lineup!
+          </button>
+        </form>
+      </div>
+
+      <!-- 3. Interactive "Animal Height Lineup" Mini-Game -->
+      <div class="kids-game-card">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <h3 style="font-size:1.08rem; font-weight:800; color:#0f172a;">
+            &#128062; Interactive Mini-Game: Animal Height Lineup
+          </h3>
+          <span id="kidSwapCounter" style="font-family:var(--font-mono); font-size:0.78rem; font-weight:800; color:#0369a1; background:#e0f2fe; padding:4px 11px; border-radius:999px;">
+            Swaps Made: 0
+          </span>
+        </div>
+
+        <!-- Big Friendly Speech Bubble -->
+        <div id="kidSpeechBubble" class="kids-speech-bubble">
+          Hi friend! These 5 animals are all mixed up! Tap any 2 neighbors to swap them, add new friends above, or press <strong>Next Magic Step &#9654;</strong>!
+        </div>
+
+        <!-- Animal Pedestal Visual Stage -->
+        <div id="animalStage" class="animal-stage" role="group" aria-label="Animal Height Lineup Game"></div>
+
+        <!-- Celebration Banner -->
+        <div id="kidCelebration" class="kids-celebration" role="status" aria-live="polite">
+          <span class="sparkle-star">&#10024;</span>
+          <span>&#127881; Yay! Everyone is lined up from shortest to tallest!</span>
+          <span class="sparkle-star">&#11088;</span>
+        </div>
+
+        <!-- Kid-Friendly Action Buttons -->
+        <div class="kids-controls">
+          <div class="ctrl-group">
+            <button id="kidNextStepBtn" type="button" class="kid-btn kid-btn-magic">Next Magic Step &#9654;</button>
+            <button id="kidAutoPlayBtn" type="button" class="kid-btn kid-btn-play">Auto-Play Story &#127916;</button>
+            <button id="kidShuffleBtn" type="button" class="kid-btn kid-btn-shuffle">Shuffle Friends &#127922;</button>
+            <button id="kidResetDefaultBtn" type="button" class="kid-btn kid-btn-reset5">Reset Default 5 &#8634;</button>
+          </div>
+          <span id="kidGoalText" style="font-size:0.8rem; font-weight:700; color:#475569;">
+            Goal: 2 &rarr; 3 &rarr; 5 &rarr; 8 &rarr; 9 (Shortest to Tallest!)
+          </span>
+        </div>
+      </div>
+
+      <!-- 4. "4 Sorting Superheroes" Analogy Cards -->
+      <div>
+        <h3 style="font-size:1.05rem; font-weight:800; color:#0f172a; margin-bottom:12px;">
+          &#129464; Meet the 4 Sorting Superheroes
+        </h3>
+        <div class="hero-grid">
+          <div class="hero-card h-bubble">
+            <div class="hero-top"><span class="hero-emoji">&#129532;</span> Bubble Sort</div>
+            <div class="hero-sub">&ldquo;The Giant Bubble&rdquo;</div>
+            <p class="hero-desc">Compares two neighbors at a time; the biggest one floats to the back like a big soap bubble!</p>
+          </div>
+          <div class="hero-card h-select">
+            <div class="hero-top"><span class="hero-emoji">&#128269;</span> Selection Sort</div>
+            <div class="hero-sub">&ldquo;The Talent Scout&rdquo;</div>
+            <p class="hero-desc">Scans the whole line, finds the tiniest friend, and puts them right in front.</p>
+          </div>
+          <div class="hero-card h-insert">
+            <div class="hero-top"><span class="hero-emoji">&#127183;</span> Insertion Sort</div>
+            <div class="hero-sub">&ldquo;The Card Player&rdquo;</div>
+            <p class="hero-desc">Picks up one card at a time and slides it into the exact right spot in your hand.</p>
+          </div>
+          <div class="hero-card h-quick">
+            <div class="hero-top"><span class="hero-emoji">&#128081;</span> Quick Sort</div>
+            <div class="hero-sub">&ldquo;The Team Captain&rdquo;</div>
+            <p class="hero-desc">Picks one friend as Captain; shorter friends stand on the left, taller friends on the right!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. "3-Step Kid Explanation Cheat Sheet" -->
+      <div>
+        <h3 style="font-size:1.05rem; font-weight:800; color:#0f172a; margin-bottom:12px;">
+          &#128221; 3-Step Kid Explanation Cheat Sheet (Easy to Present!)
+        </h3>
+        <div class="cheat-grid">
+          <div class="cheat-step">
+            <span class="cheat-num">1</span>
+            <span class="cheat-text">Look at two things sitting next to each other.</span>
+          </div>
+          <div class="cheat-step">
+            <span class="cheat-num">2</span>
+            <span class="cheat-text">Ask: Is the left one bigger than the right one?</span>
+          </div>
+          <div class="cheat-step">
+            <span class="cheat-num">3</span>
+            <span class="cheat-text">Swap them if yes &mdash; repeat until neat!</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
+
+  <footer>
+    Python Concept-to-Experience Challenge &bull; Topic 25: Algorithms &amp; Problem Solving &bull; Single-File GitHub Pages Ready
+  </footer>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT ENGINE (PURE VANILLA JS — ZERO DEPENDENCIES)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         1. WEB AUDIO API PITCH-MAPPED SYNTHESIZER (SAFELY UNLOCKED)
+         =================================================================== */
+      const SynthAudio = (() => {
+        let enabled = true;
+        let ctx = null;
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          try {
+            if (!ctx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (!Ctx) return null;
+              ctx = new Ctx();
+            }
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            return ctx;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        function playNote(freq, dur = 0.08, type = 'sine', vol = 0.045, delay = 0) {
+          const c = ensureCtx();
+          if (!c) return;
+          try {
+            const t = c.currentTime + delay;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          } catch (_) {
+            // Silently ignore if browser blocks audio before gesture
+          }
+        }
+
+        function playBarTone(val, minVal, maxVal, isSwap = false) {
+          const span = Math.max(1, maxVal - minVal);
+          const norm = Math.max(0, Math.min(1, (val - minVal) / span));
+          const freq = 240 + norm * 520;
+          playNote(freq, isSwap ? 0.1 : 0.06, isSwap ? 'triangle' : 'sine', isSwap ? 0.05 : 0.032);
+        }
+
+        function playArpeggio() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            playNote(f, 0.16, 'sine', 0.05, idx * 0.075);
+          });
+        }
+
+        return {
+          toggle() {
+            enabled = !enabled;
+            if (enabled) playNote(587.33, 0.08, 'sine', 0.045);
+            return enabled;
+          },
+          click: () => playNote(480, 0.045, 'triangle', 0.035),
+          barTone: playBarTone,
+          complete: playArpeggio,
+          wrong: () => playNote(185, 0.15, 'sawtooth', 0.04),
+          boop: () => {
+            playNote(392, 0.07, 'sine', 0.055, 0);
+            playNote(523.25, 0.08, 'triangle', 0.05, 0.05);
+          },
+          pop: () => {
+            playNote(440, 0.05, 'sine', 0.055, 0);
+            playNote(698.46, 0.07, 'sine', 0.05, 0.035);
+          },
+          kidChime: () => {
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+              playNote(f, 0.18, 'triangle', 0.055, idx * 0.07);
+            });
+          },
+        };
+      })();
+
+      /* ===================================================================
+         2. HEADER BUTTONS, TOAST & TAB NAVIGATION
+         =================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastBox');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      document.getElementById('kidJumpBtn').addEventListener('click', () => {
+        SynthAudio.boop();
+        const kidsEl = document.getElementById('kids-corner');
+        if (kidsEl) kidsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const sndOnIcon = document.getElementById('sndOnIcon');
+      const sndOffIcon = document.getElementById('sndOffIcon');
+      const sndLabel = document.getElementById('sndLabel');
+
+      soundToggleBtn.addEventListener('click', () => {
+        const isOn = SynthAudio.toggle();
+        soundToggleBtn.classList.toggle('on', isOn);
+        sndOnIcon.style.display = isOn ? 'block' : 'none';
+        sndOffIcon.style.display = isOn ? 'none' : 'block';
+        sndLabel.textContent = isOn ? 'Sound FX: ON' : 'Sound FX: OFF';
+      });
+
+      const navTabs = document.querySelectorAll('.nav-tab');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      navTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          SynthAudio.click();
+          stopRace();
+          stopStudio();
+          stopKidAutoPlay();
+          const target = tab.dataset.tab;
+          navTabs.forEach((t) => t.classList.toggle('active', t === tab));
+          tabPanels.forEach((p) => p.classList.toggle('active', p.id === target));
+        });
+      });
+
+      /* ===================================================================
+         3. PYTHON SOURCE CODE DEFINITIONS & SYNTAX HIGHLIGHTER
+         =================================================================== */
+      const ALGO_META = {
+        bubble: {
+          name: 'Bubble Sort',
+          file: 'bubble_sort.py',
+          code: [
+            'def bubble_sort(arr):',
+            '    n = len(arr)',
+            '    for i in range(n - 1):',
+            '        for j in range(n - 1 - i):',
+            '            if arr[j] > arr[j + 1]:',
+            '                arr[j], arr[j + 1] = arr[j + 1], arr[j]',
+            '    return arr',
+          ],
+        },
+        selection: {
+          name: 'Selection Sort',
+          file: 'selection_sort.py',
+          code: [
+            'def selection_sort(arr):',
+            '    n = len(arr)',
+            '    for i in range(n - 1):',
+            '        min_idx = i',
+            '        for j in range(i + 1, n):',
+            '            if arr[j] < arr[min_idx]:',
+            '                min_idx = j',
+            '        arr[i], arr[min_idx] = arr[min_idx], arr[i]',
+            '    return arr',
+          ],
+        },
+        insertion: {
+          name: 'Insertion Sort',
+          file: 'insertion_sort.py',
+          code: [
+            'def insertion_sort(arr):',
+            '    for i in range(1, len(arr)):',
+            '        key = arr[i]',
+            '        j = i - 1',
+            '        while j >= 0 and arr[j] > key:',
+            '            arr[j + 1] = arr[j]',
+            '            j -= 1',
+            '        arr[j + 1] = key',
+            '    return arr',
+          ],
+        },
+        quick: {
+          name: 'Quick Sort',
+          file: 'quick_sort.py',
+          code: [
+            'def partition(arr, low, high):',
+            '    pivot = arr[high]',
+            '    i = low - 1',
+            '    for j in range(low, high):',
+            '        if arr[j] <= pivot:',
+            '            i += 1',
+            '            arr[i], arr[j] = arr[j], arr[i]',
+            '    arr[i + 1], arr[high] = arr[high], arr[i + 1]',
+            '    return i + 1',
+          ],
+        },
+      };
+
+      function highlightPy(line) {
+        return line
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/\b(def|for|in|if|while|and|return)\b/g, '<span class="tk-kw">$1</span>')
+          .replace(/\b(len|range|bubble_sort|selection_sort|insertion_sort|partition)\b/g, '<span class="tk-fn">$1</span>')
+          .replace(/\b(\d+)\b/g, '<span class="tk-num">$1</span>');
+      }
+
+      /* ===================================================================
+         4. DETERMINISTIC SORTING TRACE GENERATORS
+         =================================================================== */
+      function generateBubbleSortTrace(inputArr) {
+        const arr = [...inputArr];
+        const n = arr.length;
+        const frames = [];
+        const sorted = new Set();
+        let comparisons = 0;
+        let swaps = 0;
+
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: [],
+          comparisons, swaps, totalSteps: 0, line: 2,
+          vars: { n, i: '-', j: '-', action: 'Init' }, actionType: 'init', pitchVal: arr[0] || 10,
+          log: `Start Bubble Sort on [${arr.join(', ')}] (n = ${n})`,
+          narration: `Starting Bubble Sort on ${n} items. Each pass compares neighboring bars and bubbles the largest remaining value to the right.`,
+        });
+
+        for (let i = 0; i < n - 1; i++) {
+          let swappedThisPass = false;
+          for (let j = 0; j < n - 1 - i; j++) {
+            comparisons++;
+            const needsSwap = arr[j] > arr[j + 1];
+            frames.push({
+              array: [...arr], comparing: [j, j + 1], swapping: [], special: [], sorted: Array.from(sorted),
+              comparisons, swaps, totalSteps: comparisons + swaps, line: 5,
+              vars: { n, i, j, action: 'Compare' }, actionType: 'compare', pitchVal: Math.max(arr[j], arr[j + 1]),
+              log: `Pass ${i + 1}: Compare arr[${j}] (${arr[j]}) > arr[${j + 1}] (${arr[j + 1]}) -> ${needsSwap ? 'True' : 'False'}`,
+              narration: `Pass ${i + 1}: Comparing index ${j} (${arr[j]}) with neighbor index ${j + 1} (${arr[j + 1]}). ${needsSwap ? `${arr[j]} is larger, so we will swap them.` : `Already in order, so no swap needed.`}`,
+            });
+
+            if (needsSwap) {
+              const a = arr[j], b = arr[j + 1];
+              [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+              swaps++;
+              swappedThisPass = true;
+              frames.push({
+                array: [...arr], comparing: [], swapping: [j, j + 1], special: [], sorted: Array.from(sorted),
+                comparisons, swaps, totalSteps: comparisons + swaps, line: 6,
+                vars: { n, i, j, action: 'Swap' }, actionType: 'swap', pitchVal: a,
+                log: `Swap arr[${j}] and arr[${j + 1}] (${a} <-> ${b})`,
+                narration: `Swapped ${a} and ${b}! The larger value ${a} moves one step closer to the right end.`,
+              });
+            }
+          }
+          sorted.add(n - 1 - i);
+          if (!swappedThisPass) {
+            for (let k = 0; k < n; k++) sorted.add(k);
+            break;
+          }
+        }
+
+        const allIdx = arr.map((_, idx) => idx);
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: allIdx,
+          comparisons, swaps, totalSteps: comparisons + swaps, line: 7,
+          vars: { n, i: 'done', j: 'done', action: 'Sorted' }, actionType: 'done', pitchVal: arr[n - 1] || 50,
+          log: `Bubble Sort Complete! Comparisons: ${comparisons}, Swaps: ${swaps}, Total Steps: ${comparisons + swaps}.`,
+          narration: `Bubble Sort finished! The array is completely sorted in ${comparisons} comparisons and ${swaps} swaps.`,
+        });
+        return frames;
+      }
+
+      function generateSelectionSortTrace(inputArr) {
+        const arr = [...inputArr];
+        const n = arr.length;
+        const frames = [];
+        const sorted = new Set();
+        let comparisons = 0;
+        let swaps = 0;
+
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: [],
+          comparisons, swaps, totalSteps: 0, line: 2,
+          vars: { n, i: '-', j: '-', min_idx: '-', action: 'Init' }, actionType: 'init', pitchVal: arr[0] || 10,
+          log: `Start Selection Sort on [${arr.join(', ')}] (n = ${n})`,
+          narration: `Starting Selection Sort. On each pass, we scan the unsorted portion to find the smallest bar and place it at index i.`,
+        });
+
+        for (let i = 0; i < n - 1; i++) {
+          let minIdx = i;
+          for (let j = i + 1; j < n; j++) {
+            comparisons++;
+            const isSmaller = arr[j] < arr[minIdx];
+            frames.push({
+              array: [...arr], comparing: [j], swapping: [], special: [minIdx], sorted: Array.from(sorted),
+              comparisons, swaps, totalSteps: comparisons + swaps, line: 6,
+              vars: { n, i, j, min_idx: minIdx, action: 'Compare' }, actionType: 'compare', pitchVal: arr[j],
+              log: `Compare arr[${j}] (${arr[j]}) < arr[${minIdx}] (${arr[minIdx]}) -> ${isSmaller ? 'New Min!' : 'No'}`,
+              narration: `Scanning for minimum: checking index ${j} (${arr[j]}) against current minimum ${arr[minIdx]} at index ${minIdx}.`,
+            });
+
+            if (isSmaller) {
+              minIdx = j;
+              frames.push({
+                array: [...arr], comparing: [], swapping: [], special: [minIdx], sorted: Array.from(sorted),
+                comparisons, swaps, totalSteps: comparisons + swaps, line: 7,
+                vars: { n, i, j, min_idx: minIdx, action: 'Mark Min' }, actionType: 'mark', pitchVal: arr[minIdx],
+                log: `Update min_idx = ${minIdx} (value ${arr[minIdx]})`,
+                narration: `Found a smaller bar! Updating min_idx to index ${minIdx} (value ${arr[minIdx]}).`,
+              });
+            }
+          }
+
+          if (minIdx !== i) {
+            const a = arr[i], b = arr[minIdx];
+            [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+            swaps++;
+            frames.push({
+              array: [...arr], comparing: [], swapping: [i, minIdx], special: [], sorted: Array.from(sorted),
+              comparisons, swaps, totalSteps: comparisons + swaps, line: 8,
+              vars: { n, i, j: '-', min_idx: minIdx, action: 'Swap' }, actionType: 'swap', pitchVal: b,
+              log: `Swap minimum arr[${minIdx}] (${b}) into position ${i} (${a})`,
+              narration: `Swapping the smallest found value (${b}) into its final sorted slot at index ${i}.`,
+            });
+          }
+          sorted.add(i);
+        }
+
+        const allIdx = arr.map((_, idx) => idx);
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: allIdx,
+          comparisons, swaps, totalSteps: comparisons + swaps, line: 9,
+          vars: { n, i: 'done', j: 'done', min_idx: '-', action: 'Sorted' }, actionType: 'done', pitchVal: arr[n - 1] || 50,
+          log: `Selection Sort Complete! Comparisons: ${comparisons}, Swaps: ${swaps}, Total Steps: ${comparisons + swaps}.`,
+          narration: `Selection Sort finished in ${comparisons} comparisons and only ${swaps} swaps!`,
+        });
+        return frames;
+      }
+
+      function generateInsertionSortTrace(inputArr) {
+        const arr = [...inputArr];
+        const n = arr.length;
+        const frames = [];
+        let comparisons = 0;
+        let swaps = 0;
+
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: [0],
+          comparisons, swaps, totalSteps: 0, line: 2,
+          vars: { n, i: '-', j: '-', key: '-', action: 'Init' }, actionType: 'init', pitchVal: arr[0] || 10,
+          log: `Start Insertion Sort on [${arr.join(', ')}] (n = ${n})`,
+          narration: `Starting Insertion Sort. Index 0 is already sorted; we pick each next bar as a 'key' and slide it into its right spot on the left.`,
+        });
+
+        for (let i = 1; i < n; i++) {
+          const key = arr[i];
+          let j = i - 1;
+          const sortedPrefix = Array.from({ length: i }, (_, k) => k);
+
+          frames.push({
+            array: [...arr], comparing: [], swapping: [], special: [i], sorted: sortedPrefix,
+            comparisons, swaps, totalSteps: comparisons + swaps, line: 3,
+            vars: { n, i, j, key, action: 'Pick Key' }, actionType: 'mark', pitchVal: key,
+            log: `Pick key = arr[${i}] (${key})`,
+            narration: `Picked key = ${key} from index ${i}. Now comparing it leftward to find where it belongs.`,
+          });
+
+          while (j >= 0) {
+            comparisons++;
+            const shouldShift = arr[j] > key;
+            frames.push({
+              array: [...arr], comparing: [j], swapping: [], special: [j + 1], sorted: sortedPrefix,
+              comparisons, swaps, totalSteps: comparisons + swaps, line: 5,
+              vars: { n, i, j, key, action: 'Compare' }, actionType: 'compare', pitchVal: arr[j],
+              log: `Compare arr[${j}] (${arr[j]}) > key (${key}) -> ${shouldShift ? 'Shift right' : 'Stop'}`,
+              narration: `Comparing ${arr[j]} (index ${j}) with key (${key}). ${shouldShift ? `${arr[j]} is larger, so we shift it right.` : `${arr[j]} is not larger, so we found the insertion spot!`}`,
+            });
+
+            if (shouldShift) {
+              arr[j + 1] = arr[j];
+              swaps++;
+              frames.push({
+                array: [...arr], comparing: [], swapping: [j + 1], special: [j], sorted: sortedPrefix,
+                comparisons, swaps, totalSteps: comparisons + swaps, line: 6,
+                vars: { n, i, j, key, action: 'Shift' }, actionType: 'swap', pitchVal: arr[j + 1],
+                log: `Shift arr[${j}] (${arr[j]}) -> arr[${j + 1}]`,
+                narration: `Shifted ${arr[j]} one position right to index ${j + 1} to make room for key (${key}).`,
+              });
+              j--;
+            } else {
+              break;
+            }
+          }
+
+          arr[j + 1] = key;
+          frames.push({
+            array: [...arr], comparing: [], swapping: [], special: [j + 1], sorted: Array.from({ length: i + 1 }, (_, k) => k),
+            comparisons, swaps, totalSteps: comparisons + swaps, line: 8,
+            vars: { n, i, j, key, action: 'Insert' }, actionType: 'mark', pitchVal: key,
+            log: `Insert key (${key}) at index ${j + 1}`,
+            narration: `Placed key (${key}) into index ${j + 1}. The first ${i + 1} items are now sorted!`,
+          });
+        }
+
+        const allIdx = arr.map((_, idx) => idx);
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: allIdx,
+          comparisons, swaps, totalSteps: comparisons + swaps, line: 9,
+          vars: { n, i: 'done', j: 'done', key: '-', action: 'Sorted' }, actionType: 'done', pitchVal: arr[n - 1] || 50,
+          log: `Insertion Sort Complete! Comparisons: ${comparisons}, Shifts: ${swaps}, Total Steps: ${comparisons + swaps}.`,
+          narration: `Insertion Sort finished in ${comparisons} comparisons and ${swaps} shifts!`,
+        });
+        return frames;
+      }
+
+      function generateQuickSortTrace(inputArr) {
+        const arr = [...inputArr];
+        const n = arr.length;
+        const frames = [];
+        const sorted = new Set();
+        let comparisons = 0;
+        let swaps = 0;
+
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: [],
+          comparisons, swaps, totalSteps: 0, line: 1,
+          vars: { n, i: '-', j: '-', pivot: '-', action: 'Init' }, actionType: 'init', pitchVal: arr[0] || 10,
+          log: `Start Quick Sort on [${arr.join(', ')}] (n = ${n})`,
+          narration: `Starting Quick Sort (Divide & Conquer). We pick a pivot bar and partition smaller items to its left and larger items to its right.`,
+        });
+
+        function quickSort(low, high) {
+          if (low < high) {
+            const p = partition(low, high);
+            sorted.add(p);
+            quickSort(low, p - 1);
+            quickSort(p + 1, high);
+          } else if (low === high && low >= 0 && low < n) {
+            sorted.add(low);
+          }
+        }
+
+        function partition(low, high) {
+          const pivot = arr[high];
+          let i = low - 1;
+
+          frames.push({
+            array: [...arr], comparing: [], swapping: [], special: [high], sorted: Array.from(sorted),
+            comparisons, swaps, totalSteps: comparisons + swaps, line: 2,
+            vars: { n, i, j: '-', pivot, action: 'Pick Pivot' }, actionType: 'mark', pitchVal: pivot,
+            log: `Partition [${low}..${high}]: Choose pivot = arr[${high}] (${pivot})`,
+            narration: `Partitioning subarray [${low}..${high}] with pivot = ${pivot} (violet bar at index ${high}).`,
+          });
+
+          for (let j = low; j < high; j++) {
+            comparisons++;
+            const lePivot = arr[j] <= pivot;
+            frames.push({
+              array: [...arr], comparing: [j], swapping: [], special: [high], sorted: Array.from(sorted),
+              comparisons, swaps, totalSteps: comparisons + swaps, line: 5,
+              vars: { n, i, j, pivot, action: 'Compare' }, actionType: 'compare', pitchVal: arr[j],
+              log: `Compare arr[${j}] (${arr[j]}) <= pivot (${pivot}) -> ${lePivot ? 'True' : 'False'}`,
+              narration: `Comparing index ${j} (${arr[j]}) against pivot (${pivot}). ${lePivot ? `${arr[j]} is <= pivot, so it belongs on the left side.` : `${arr[j]} stays on the right side.`}`,
+            });
+
+            if (lePivot) {
+              i++;
+              if (i !== j) {
+                const a = arr[i], b = arr[j];
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+                swaps++;
+                frames.push({
+                  array: [...arr], comparing: [], swapping: [i, j], special: [high], sorted: Array.from(sorted),
+                  comparisons, swaps, totalSteps: comparisons + swaps, line: 7,
+                  vars: { n, i, j, pivot, action: 'Swap' }, actionType: 'swap', pitchVal: b,
+                  log: `Swap arr[${i}] (${a}) <-> arr[${j}] (${b})`,
+                  narration: `Swapped ${b} into the left partition at index ${i}.`,
+                });
+              }
+            }
+          }
+
+          if (i + 1 !== high) {
+            const a = arr[i + 1], b = arr[high];
+            [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+            swaps++;
+            frames.push({
+              array: [...arr], comparing: [], swapping: [i + 1, high], special: [], sorted: Array.from(sorted),
+              comparisons, swaps, totalSteps: comparisons + swaps, line: 8,
+              vars: { n, i: i + 1, j: high, pivot, action: 'Place Pivot' }, actionType: 'swap', pitchVal: pivot,
+              log: `Place pivot (${pivot}) into final index ${i + 1} (swapped with ${a})`,
+              narration: `Placed pivot (${pivot}) into its permanent sorted position at index ${i + 1}!`,
+            });
+          }
+          return i + 1;
+        }
+
+        quickSort(0, n - 1);
+
+        const allIdx = arr.map((_, idx) => idx);
+        frames.push({
+          array: [...arr], comparing: [], swapping: [], special: [], sorted: allIdx,
+          comparisons, swaps, totalSteps: comparisons + swaps, line: 9,
+          vars: { n, i: 'done', j: 'done', pivot: 'done', action: 'Sorted' }, actionType: 'done', pitchVal: arr[n - 1] || 50,
+          log: `Quick Sort Complete! Comparisons: ${comparisons}, Swaps: ${swaps}, Total Steps: ${comparisons + swaps}.`,
+          narration: `Quick Sort finished in ${comparisons} comparisons and ${swaps} swaps!`,
+        });
+        return frames;
+      }
+
+      function generateTrace(algoKey, arr) {
+        if (algoKey === 'bubble') return generateBubbleSortTrace(arr);
+        if (algoKey === 'selection') return generateSelectionSortTrace(arr);
+        if (algoKey === 'insertion') return generateInsertionSortTrace(arr);
+        return generateQuickSortTrace(arr);
+      }
+
+      /* ===================================================================
+         5. SHARED BAR CHART RENDERER
+         =================================================================== */
+      function renderBarChart(containerEl, frame) {
+        const arr = frame.array;
+        const maxVal = Math.max(...arr, 1);
+        const minVal = Math.min(...arr, 0);
+        const range = Math.max(1, maxVal - Math.min(0, minVal));
+
+        const compSet = new Set(frame.comparing);
+        const swapSet = new Set(frame.swapping);
+        const specSet = new Set(frame.special);
+        const sortSet = new Set(frame.sorted);
+
+        containerEl.innerHTML = arr
+          .map((val, idx) => {
+            const pct = Math.max(12, Math.round(((val - Math.min(0, minVal)) / range) * 86));
+            let stateCls = '';
+            if (swapSet.has(idx)) stateCls = 'st-swap';
+            else if (compSet.has(idx)) stateCls = 'st-compare';
+            else if (specSet.has(idx)) stateCls = 'st-special';
+            else if (sortSet.has(idx)) stateCls = 'st-sorted';
+
+            return `
+              <div class="bar-col">
+                <span class="bar-val">${val}</span>
+                <div class="bar-rect ${stateCls}" style="height:${pct}%;"></div>
+                <span class="bar-idx">${idx}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      /* ===================================================================
+         6. SHARED DATASET STATE & PRESET GENERATORS
+         =================================================================== */
+      let sharedArray = [42, 15, 88, 23, 64, 11, 50];
+      let activePresetLabel = 'Custom Default';
+
+      const customArrayInput = document.getElementById('customArrayInput');
+      const applyInputBtn = document.getElementById('applyInputBtn');
+      const arraySizeSlider = document.getElementById('arraySizeSlider');
+      const arraySizeVal = document.getElementById('arraySizeVal');
+      const studioSizeSlider = document.getElementById('studioSizeSlider');
+      const studioSizeVal = document.getElementById('studioSizeVal');
+      const datasetInfoPill = document.getElementById('datasetInfoPill');
+      const presetChips = document.querySelectorAll('.preset-chip');
+
+      function buildPresetArray(type, size) {
+        const arr = [];
+        if (type === 'random') {
+          for (let i = 0; i < size; i++) arr.push(Math.floor(Math.random() * 88) + 10);
+          activePresetLabel = 'Random';
+        } else if (type === 'reversed') {
+          const step = Math.max(5, Math.floor(80 / size));
+          for (let i = 0; i < size; i++) arr.push(95 - i * step);
+          activePresetLabel = 'Reversed';
+        } else if (type === 'nearly') {
+          const step = Math.max(5, Math.floor(75 / size));
+          for (let i = 0; i < size; i++) arr.push(15 + i * step);
+          if (size >= 4) [arr[1], arr[2]] = [arr[2], arr[1]];
+          if (size >= 7) [arr[size - 2], arr[size - 3]] = [arr[size - 3], arr[size - 2]];
+          activePresetLabel = 'Nearly Sorted';
+        } else if (type === 'few') {
+          const pool = [15, 35, 55, 80];
+          for (let i = 0; i < size; i++) arr.push(pool[Math.floor(Math.random() * pool.length)]);
+          activePresetLabel = 'Few Unique';
+        }
+        return arr;
+      }
+
+      function applyNewDataset(newArr, label) {
+        sharedArray = [...newArr];
+        activePresetLabel = label;
+        customArrayInput.value = sharedArray.join(', ');
+        const clampedSize = Math.max(5, Math.min(14, sharedArray.length));
+        arraySizeSlider.value = clampedSize;
+        arraySizeVal.textContent = sharedArray.length;
+        studioSizeSlider.value = clampedSize;
+        studioSizeVal.textContent = sharedArray.length;
+        datasetInfoPill.textContent = `${sharedArray.length} items • ${activePresetLabel}`;
+
+        initRace();
+        initStudio();
+      }
+
+      function handleSizeChange(size) {
+        const activeChip = document.querySelector('.preset-chip.active');
+        const type = activeChip ? activeChip.dataset.preset : 'random';
+        const arr = buildPresetArray(type, size);
+        applyNewDataset(arr, activePresetLabel);
+      }
+
+      applyInputBtn.addEventListener('click', () => {
+        SynthAudio.click();
+        const parts = customArrayInput.value
+          .split(/[,\s]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map(Number);
+
+        if (parts.length < 3 || parts.length > 16 || parts.some((n) => Number.isNaN(n) || n < 1 || n > 999)) {
+          showToast('Enter 3 to 16 valid numbers between 1 and 999 (comma-separated).');
+          SynthAudio.wrong();
+          return;
+        }
+        presetChips.forEach((c) => c.classList.remove('active'));
+        applyNewDataset(parts, 'Custom Input');
+        showToast(`Applied custom array of ${parts.length} bars!`);
+      });
+
+      presetChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          SynthAudio.click();
+          presetChips.forEach((c) => c.classList.toggle('active', c === chip));
+          const size = parseInt(arraySizeSlider.value, 10);
+          const arr = buildPresetArray(chip.dataset.preset, size);
+          applyNewDataset(arr, activePresetLabel);
+        });
+      });
+
+      arraySizeSlider.addEventListener('input', (e) => {
+        handleSizeChange(parseInt(e.target.value, 10));
+      });
+
+      studioSizeSlider.addEventListener('input', (e) => {
+        handleSizeChange(parseInt(e.target.value, 10));
+      });
+
+      /* ===================================================================
+         7. TAB 1 — SIDE-BY-SIDE BAR RACE CONTROLLER
+         =================================================================== */
+      const algoASelect = document.getElementById('algoASelect');
+      const algoBSelect = document.getElementById('algoBSelect');
+      const raceChartA = document.getElementById('raceChartA');
+      const raceChartB = document.getElementById('raceChartB');
+      const statusBadgeA = document.getElementById('statusBadgeA');
+      const statusBadgeB = document.getElementById('statusBadgeB');
+      const compAEl = document.getElementById('compA');
+      const swapAEl = document.getElementById('swapA');
+      const stepsAEl = document.getElementById('stepsA');
+      const compBEl = document.getElementById('compB');
+      const swapBEl = document.getElementById('swapB');
+      const stepsBEl = document.getElementById('stepsB');
+
+      const racePlayBtn = document.getElementById('racePlayBtn');
+      const racePlayIcon = document.getElementById('racePlayIcon');
+      const racePlayTxt = document.getElementById('racePlayTxt');
+      const raceNextBtn = document.getElementById('raceNextBtn');
+      const raceResetBtn = document.getElementById('raceResetBtn');
+      const raceGenBtn = document.getElementById('raceGenBtn');
+      const raceSpeedSlider = document.getElementById('raceSpeedSlider');
+      const raceSpeedLbl = document.getElementById('raceSpeedLbl');
+
+      const verdictBanner = document.getElementById('verdictBanner');
+      const verdictTitle = document.getElementById('verdictTitle');
+      const verdictDesc = document.getElementById('verdictDesc');
+      const verdictBadge = document.getElementById('verdictBadge');
+
+      const raceState = {
+        framesA: [],
+        framesB: [],
+        step: 0,
+        maxSteps: 0,
+        playing: false,
+        speed: 1.0,
+        timer: null,
+      };
+
+      function stopRace() {
+        raceState.playing = false;
+        if (raceState.timer) {
+          clearTimeout(raceState.timer);
+          raceState.timer = null;
+        }
+        racePlayIcon.innerHTML = '&#9654;';
+        racePlayTxt.textContent = 'Play Race';
+        racePlayBtn.className = 'btn btn-cyan';
+      }
+
+      function initRace() {
+        stopRace();
+        raceState.framesA = generateTrace(algoASelect.value, sharedArray);
+        raceState.framesB = generateTrace(algoBSelect.value, sharedArray);
+        raceState.step = 0;
+        raceState.maxSteps = Math.max(raceState.framesA.length, raceState.framesB.length) - 1;
+        renderRaceFrame(0, false);
+      }
+
+      function renderRaceFrame(stepIdx, playAudio = true) {
+        const idxA = Math.min(stepIdx, raceState.framesA.length - 1);
+        const idxB = Math.min(stepIdx, raceState.framesB.length - 1);
+        const fA = raceState.framesA[idxA];
+        const fB = raceState.framesB[idxB];
+        const doneA = idxA === raceState.framesA.length - 1;
+        const doneB = idxB === raceState.framesB.length - 1;
+
+        renderBarChart(raceChartA, fA);
+        renderBarChart(raceChartB, fB);
+
+        compAEl.textContent = fA.comparisons;
+        swapAEl.textContent = fA.swaps;
+        stepsAEl.textContent = fA.totalSteps;
+
+        compBEl.textContent = fB.comparisons;
+        swapBEl.textContent = fB.swaps;
+        stepsBEl.textContent = fB.totalSteps;
+
+        statusBadgeA.textContent = stepIdx === 0 ? 'Ready' : doneA ? 'Finished ✓' : 'Sorting...';
+        statusBadgeA.className = `pill ${doneA ? 'pill-emerald' : stepIdx > 0 ? 'pill-amber' : ''}`;
+
+        statusBadgeB.textContent = stepIdx === 0 ? 'Ready' : doneB ? 'Finished ✓' : 'Sorting...';
+        statusBadgeB.className = `pill ${doneB ? 'pill-emerald' : stepIdx > 0 ? 'pill-amber' : ''}`;
+
+        verdictBadge.textContent = `Frame ${stepIdx} / ${raceState.maxSteps}`;
+
+        const minV = Math.min(...sharedArray);
+        const maxV = Math.max(...sharedArray);
+
+        if (playAudio) {
+          if (doneA && doneB) {
+            SynthAudio.complete();
+          } else {
+            const activeF = !doneA ? fA : fB;
+            if (activeF.actionType === 'swap' || activeF.actionType === 'compare') {
+              SynthAudio.barTone(activeF.pitchVal, minV, maxV, activeF.actionType === 'swap');
+            }
+          }
+        }
+
+        const nameA = ALGO_META[algoASelect.value].name;
+        const nameB = ALGO_META[algoBSelect.value].name;
+
+        if (doneA && doneB) {
+          verdictBanner.classList.add('winner');
+          const diff = Math.abs(fA.totalSteps - fB.totalSteps);
+          if (fA.totalSteps < fB.totalSteps) {
+            verdictTitle.innerHTML = `&#127942; Winner: ${nameA} (${fA.totalSteps} steps vs ${fB.totalSteps} steps)`;
+            verdictDesc.textContent = `${nameA} solved this ${activePresetLabel.toLowerCase()} array using ${diff} fewer total steps (comparisons + swaps) than ${nameB}.`;
+          } else if (fB.totalSteps < fA.totalSteps) {
+            verdictTitle.innerHTML = `&#127942; Winner: ${nameB} (${fB.totalSteps} steps vs ${fA.totalSteps} steps)`;
+            verdictDesc.textContent = `${nameB} solved this ${activePresetLabel.toLowerCase()} array using ${diff} fewer total steps (comparisons + swaps) than ${nameA}.`;
+          } else {
+            verdictTitle.innerHTML = `&#9878; Tie! Both ${nameA} &amp; ${nameB} used ${fA.totalSteps} total steps`;
+            verdictDesc.textContent = `Both algorithms performed the exact same total work on this dataset. Try switching to "Reversed" or "Nearly Sorted" to see them diverge!`;
+          }
+        } else {
+          verdictBanner.classList.remove('winner');
+          if (stepIdx === 0) {
+            verdictTitle.innerHTML = `&#9878; Comparison Verdict: Ready to Race (${nameA} vs ${nameB})`;
+            verdictDesc.innerHTML = `Press <strong>Play Race</strong> or <strong>Next Step</strong> to compare step counts side by side on the exact same bars.`;
+          } else {
+            verdictTitle.innerHTML = `&#9201; Racing: ${nameA} (${fA.totalSteps} steps) vs ${nameB} (${fB.totalSteps} steps)`;
+            verdictDesc.textContent = doneA
+              ? `${nameA} already finished! Watching ${nameB} complete its remaining steps...`
+              : doneB
+                ? `${nameB} already finished! Watching ${nameA} complete its remaining steps...`
+                : `Both algorithms are actively comparing and swapping bars step by step.`;
+          }
+        }
+
+        const atEnd = stepIdx >= raceState.maxSteps;
+        raceNextBtn.disabled = atEnd;
+        if (atEnd && raceState.playing) stopRace();
+      }
+
+      function raceTick() {
+        if (!raceState.playing) return;
+        const delayMs = Math.max(45, Math.round(520 / raceState.speed));
+        raceState.timer = setTimeout(() => {
+          if (raceState.step < raceState.maxSteps) {
+            raceState.step++;
+            renderRaceFrame(raceState.step, true);
+            raceTick();
+          } else {
+            stopRace();
+          }
+        }, delayMs);
+      }
+
+      racePlayBtn.addEventListener('click', () => {
+        if (raceState.playing) {
+          stopRace();
+        } else {
+          if (raceState.step >= raceState.maxSteps) {
+            raceState.step = 0;
+            renderRaceFrame(0, false);
+          }
+          raceState.playing = true;
+          racePlayIcon.innerHTML = '&#10074;&#10074;';
+          racePlayTxt.textContent = 'Pause';
+          racePlayBtn.className = 'btn btn-amber';
+          raceTick();
+        }
+      });
+
+      raceNextBtn.addEventListener('click', () => {
+        stopRace();
+        if (raceState.step < raceState.maxSteps) {
+          raceState.step++;
+          renderRaceFrame(raceState.step, true);
+        }
+      });
+
+      raceResetBtn.addEventListener('click', () => {
+        SynthAudio.click();
+        stopRace();
+        raceState.step = 0;
+        renderRaceFrame(0, false);
+      });
+
+      raceGenBtn.addEventListener('click', () => {
+        SynthAudio.click();
+        const size = parseInt(arraySizeSlider.value, 10);
+        const activeChip = document.querySelector('.preset-chip.active');
+        const type = activeChip ? activeChip.dataset.preset : 'random';
+        const arr = buildPresetArray(type, size);
+        applyNewDataset(arr, activePresetLabel);
+        showToast(`Generated new ${activePresetLabel} array (${size} bars)!`);
+      });
+
+      raceSpeedSlider.addEventListener('input', (e) => {
+        raceState.speed = parseFloat(e.target.value);
+        raceSpeedLbl.textContent = `${raceState.speed.toFixed(1)}x`;
+      });
+
+      algoASelect.addEventListener('change', () => { SynthAudio.click(); initRace(); });
+      algoBSelect.addEventListener('change', () => { SynthAudio.click(); initRace(); });
+
+      /* ===================================================================
+         8. TAB 2 — STEP-BY-STEP PYTHON STUDIO CONTROLLER
+         =================================================================== */
+      const studioAlgoSelect = document.getElementById('studioAlgoSelect');
+      const studioPlayBtn = document.getElementById('studioPlayBtn');
+      const studioPlayIcon = document.getElementById('studioPlayIcon');
+      const studioPlayTxt = document.getElementById('studioPlayTxt');
+      const studioNextBtn = document.getElementById('studioNextBtn');
+      const studioResetBtn = document.getElementById('studioResetBtn');
+      const studioGenBtn = document.getElementById('studioGenBtn');
+      const studioSpeedSlider = document.getElementById('studioSpeedSlider');
+      const studioSpeedLbl = document.getElementById('studioSpeedLbl');
+      const studioStepPill = document.getElementById('studioStepPill');
+
+      const studioChartTitle = document.getElementById('studioChartTitle');
+      const studioStatusPill = document.getElementById('studioStatusPill');
+      const studioChart = document.getElementById('studioChart');
+      const presenterNarration = document.getElementById('presenterNarration');
+      const studioCodeFile = document.getElementById('studioCodeFile');
+      const studioCodeBody = document.getElementById('studioCodeBody');
+      const studioVarStrip = document.getElementById('studioVarStrip');
+      const studioStepLog = document.getElementById('studioStepLog');
+      const studioLogStats = document.getElementById('studioLogStats');
+
+      const studioState = {
+        frames: [],
+        step: 0,
+        playing: false,
+        speed: 1.0,
+        timer: null,
+      };
+
+      function stopStudio() {
+        studioState.playing = false;
+        if (studioState.timer) {
+          clearTimeout(studioState.timer);
+          studioState.timer = null;
+        }
+        studioPlayIcon.innerHTML = '&#9654;';
+        studioPlayTxt.textContent = 'Play';
+        studioPlayBtn.className = 'btn btn-cyan';
+      }
+
+      function renderStudioCodePanel(algoKey, activeLine) {
+        const meta = ALGO_META[algoKey];
+        studioCodeFile.textContent = meta.file;
+        studioCodeBody.innerHTML = meta.code
+          .map((line, i) => {
+            const ln = i + 1;
+            const isAct = ln === activeLine;
+            return `
+              <div class="code-line ${isAct ? 'active' : ''}">
+                <span class="ln">${ln}</span>
+                <span class="ptr">&#9654;</span>
+                <span>${highlightPy(line)}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function initStudio() {
+        stopStudio();
+        const algoKey = studioAlgoSelect.value;
+        studioChartTitle.innerHTML = `<span style="color:var(--cyan);">&#9635;</span> ${ALGO_META[algoKey].name} &mdash; Live Bar Visualizer`;
+        studioState.frames = generateTrace(algoKey, sharedArray);
+        studioState.step = 0;
+        renderStudioFrame(0, false);
+      }
+
+      function renderStudioFrame(idx, playAudio = true) {
+        const frame = studioState.frames[idx];
+        if (!frame) return;
+        const algoKey = studioAlgoSelect.value;
+        const atEnd = idx >= studioState.frames.length - 1;
+
+        renderBarChart(studioChart, frame);
+        renderStudioCodePanel(algoKey, frame.line);
+
+        studioStepPill.textContent = `Step ${idx} / ${studioState.frames.length - 1}`;
+        studioStatusPill.textContent = idx === 0 ? 'Ready' : atEnd ? 'Sorted ✓' : 'Running';
+        studioStatusPill.className = `pill ${atEnd ? 'pill-emerald' : idx > 0 ? 'pill-amber' : ''}`;
+        presenterNarration.textContent = frame.narration;
+
+        const varEntries = Object.entries(frame.vars).map(
+          ([k, v]) => `<span class="var-chip">${k} = <strong>${v}</strong></span>`
+        );
+        varEntries.push(`<span class="var-chip">Comparisons: <strong style="color:var(--amber);">${frame.comparisons}</strong></span>`);
+        varEntries.push(`<span class="var-chip">Swaps: <strong style="color:var(--rose);">${frame.swaps}</strong></span>`);
+        studioVarStrip.innerHTML = varEntries.join('');
+
+        studioLogStats.textContent = `${frame.totalSteps} total ops`;
+        studioStepLog.innerHTML = studioState.frames
+          .slice(0, idx + 1)
+          .map((f, sIdx) => {
+            const cls =
+              f.actionType === 'swap'
+                ? 'l-swap'
+                : f.actionType === 'compare'
+                  ? 'l-compare'
+                  : f.actionType === 'done'
+                    ? 'l-done'
+                    : '';
+            return `<div class="log-row ${cls}">[${String(sIdx).padStart(2, '0')}] ${f.log}</div>`;
+          })
+          .join('');
+        studioStepLog.scrollTop = studioStepLog.scrollHeight;
+
+        if (playAudio) {
+          const minV = Math.min(...sharedArray);
+          const maxV = Math.max(...sharedArray);
+          if (frame.actionType === 'done') SynthAudio.complete();
+          else if (frame.actionType === 'swap' || frame.actionType === 'compare') {
+            SynthAudio.barTone(frame.pitchVal, minV, maxV, frame.actionType === 'swap');
+          }
+        }
+
+        studioNextBtn.disabled = atEnd;
+        if (atEnd && studioState.playing) stopStudio();
+      }
+
+      function studioTick() {
+        if (!studioState.playing) return;
+        const delayMs = Math.max(55, Math.round(620 / studioState.speed));
+        studioState.timer = setTimeout(() => {
+          if (studioState.step < studioState.frames.length - 1) {
+            studioState.step++;
+            renderStudioFrame(studioState.step, true);
+            studioTick();
+          } else {
+            stopStudio();
+          }
+        }, delayMs);
+      }
+
+      studioPlayBtn.addEventListener('click', () => {
+        if (studioState.playing) {
+          stopStudio();
+        } else {
+          if (studioState.step >= studioState.frames.length - 1) {
+            studioState.step = 0;
+            renderStudioFrame(0, false);
+          }
+          studioState.playing = true;
+          studioPlayIcon.innerHTML = '&#10074;&#10074;';
+          studioPlayTxt.textContent = 'Pause';
+          studioPlayBtn.className = 'btn btn-amber';
+          studioTick();
+        }
+      });
+
+      studioNextBtn.addEventListener('click', () => {
+        stopStudio();
+        if (studioState.step < studioState.frames.length - 1) {
+          studioState.step++;
+          renderStudioFrame(studioState.step, true);
+        }
+      });
+
+      studioResetBtn.addEventListener('click', () => {
+        SynthAudio.click();
+        stopStudio();
+        studioState.step = 0;
+        renderStudioFrame(0, false);
+      });
+
+      studioGenBtn.addEventListener('click', () => {
+        SynthAudio.click();
+        const size = parseInt(studioSizeSlider.value, 10);
+        const activeChip = document.querySelector('.preset-chip.active');
+        const type = activeChip ? activeChip.dataset.preset : 'random';
+        const arr = buildPresetArray(type, size);
+        applyNewDataset(arr, activePresetLabel);
+        showToast(`Generated new ${activePresetLabel} array (${size} bars)!`);
+      });
+
+      studioSpeedSlider.addEventListener('input', (e) => {
+        studioState.speed = parseFloat(e.target.value);
+        studioSpeedLbl.textContent = `${studioState.speed.toFixed(1)}x`;
+      });
+
+      studioAlgoSelect.addEventListener('change', () => {
+        SynthAudio.click();
+        initStudio();
+      });
+
+      /* ===================================================================
+         9. TAB 3 — CHECK UNDERSTANDING QUIZ
+         =================================================================== */
+      const QUIZ_QUESTIONS = [
+        {
+          q: '1. After the first pass of Bubble Sort, where is the largest value?',
+          opts: [
+            'At the very beginning (index 0)',
+            'At the very end (the last index)',
+            'In the exact middle of the list',
+          ],
+          ans: 1,
+          exp: 'Bubble Sort compares neighbors and swaps larger values to the right, so the largest value always "bubbles" to the last index after Pass 1.',
+        },
+        {
+          q: '2. Why do computer scientists compare algorithms by counting steps (Big-O) instead of wall-clock seconds?',
+          opts: [
+            'Because step counts do not depend on how fast a specific computer or phone CPU is',
+            'Because computers cannot measure seconds accurately',
+            'Because all sorting algorithms always take the exact same number of steps',
+          ],
+          ans: 0,
+          exp: 'Clock time varies across different devices, whereas step counts (comparisons & swaps) objectively measure how an algorithm scales.',
+        },
+        {
+          q: '3. Which algorithm shines on a "Nearly Sorted" dataset with O(n) best-case performance?',
+          opts: [
+            'Selection Sort',
+            'Insertion Sort',
+            'Neither — both always take O(n²)',
+          ],
+          ans: 1,
+          exp: 'Insertion Sort stops shifting immediately when it hits a smaller neighbor, making it super fast O(n) on nearly sorted lists.',
+        },
+      ];
+
+      let quizAnswers = QUIZ_QUESTIONS.map(() => null);
+
+      function renderQuiz() {
+        const grid = document.getElementById('quizGrid');
+        const scorePill = document.getElementById('quizScorePill');
+        let score = 0;
+        grid.innerHTML = '';
+
+        QUIZ_QUESTIONS.forEach((item, qIdx) => {
+          if (quizAnswers[qIdx] === item.ans) score++;
+
+          const card = document.createElement('div');
+          card.className = 'quiz-card';
+          card.innerHTML = `<div class="quiz-q">${item.q}</div>`;
+
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'quiz-opts';
+
+          item.opts.forEach((optText, oIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quiz-opt';
+            btn.textContent = optText;
+
+            if (quizAnswers[qIdx] !== null) {
+              if (oIdx === item.ans) btn.classList.add('correct');
+              else if (oIdx === quizAnswers[qIdx]) btn.classList.add('wrong');
+            }
+
+            btn.addEventListener('click', () => {
+              quizAnswers[qIdx] = oIdx;
+              if (oIdx === item.ans) SynthAudio.complete();
+              else SynthAudio.wrong();
+              renderQuiz();
+            });
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+
+          if (quizAnswers[qIdx] !== null) {
+            const ok = quizAnswers[qIdx] === item.ans;
+            const fb = document.createElement('div');
+            fb.className = `fb-box ${ok ? 'fb-ok' : 'fb-err'}`;
+            fb.innerHTML = `<strong>${ok ? 'Correct!' : 'Not quite:'}</strong> ${item.exp}`;
+            card.appendChild(fb);
+          }
+
+          grid.appendChild(card);
+        });
+
+        scorePill.textContent = `Score: ${score} / ${QUIZ_QUESTIONS.length}`;
+        scorePill.className = score === QUIZ_QUESTIONS.length ? 'pill pill-emerald' : 'pill pill-cyan';
+      }
+
+      document.getElementById('quizResetBtn').addEventListener('click', () => {
+        SynthAudio.click();
+        quizAnswers = QUIZ_QUESTIONS.map(() => null);
+        renderQuiz();
+      });
+
+      /* ===================================================================
+         10. KID-FRIENDLY ANIMAL HEIGHT LINEUP & ADD-ON-DEMAND BUILDER
+         =================================================================== */
+      const BASE_ANIMALS = [
+        { emoji: '🦒', name: 'Giraffe', height: 9 },
+        { emoji: '🐥', name: 'Chick', height: 2 },
+        { emoji: '🐼', name: 'Panda', height: 5 },
+        { emoji: '🐘', name: 'Elephant', height: 8 },
+        { emoji: '🦊', name: 'Fox', height: 3 },
+      ];
+
+      const QUICK_ADD_ANIMALS = [
+        { emoji: '🦁', name: 'Lion', height: 7 },
+        { emoji: '🐶', name: 'Puppy', height: 4 },
+        { emoji: '🐰', name: 'Bunny', height: 3 },
+        { emoji: '🐸', name: 'Frog', height: 1 },
+        { emoji: '🦖', name: 'Dino', height: 10 },
+        { emoji: '🐧', name: 'Penguin', height: 4 },
+        { emoji: '🦄', name: 'Unicorn', height: 8 },
+        { emoji: '🐢', name: 'Turtle', height: 2 },
+        { emoji: '🐒', name: 'Monkey', height: 5 },
+        { emoji: '🐻', name: 'Bear', height: 6 },
+      ];
+
+      const MIN_ANIMALS = 2;
+      const MAX_ANIMALS = 10;
+
+      const animalStage = document.getElementById('animalStage');
+      const kidSpeechBubble = document.getElementById('kidSpeechBubble');
+      const kidCelebration = document.getElementById('kidCelebration');
+      const kidSwapCounter = document.getElementById('kidSwapCounter');
+      const kidPartyCounter = document.getElementById('kidPartyCounter');
+      const kidGoalText = document.getElementById('kidGoalText');
+      const kidNextStepBtn = document.getElementById('kidNextStepBtn');
+      const kidAutoPlayBtn = document.getElementById('kidAutoPlayBtn');
+      const kidShuffleBtn = document.getElementById('kidShuffleBtn');
+      const kidResetDefaultBtn = document.getElementById('kidResetDefaultBtn');
+      const kidQuickPalette = document.getElementById('kidQuickPalette');
+
+      const customAnimalForm = document.getElementById('customAnimalForm');
+      const customAnimalEmoji = document.getElementById('customAnimalEmoji');
+      const customAnimalName = document.getElementById('customAnimalName');
+      const customAnimalHeight = document.getElementById('customAnimalHeight');
+      const customHeightBadge = document.getElementById('customHeightBadge');
+
+      const kidState = {
+        animals: [],
+        selectedIdx: null,
+        comparePair: [],
+        swapPair: [],
+        swaps: 0,
+        scanIdx: 0,
+        passEnd: 4,
+        pendingSwap: false,
+        playing: false,
+        timer: null,
+      };
+
+      function escapeText(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function resetKidScanCursor() {
+        kidState.selectedIdx = null;
+        kidState.comparePair = [];
+        kidState.swapPair = [];
+        kidState.scanIdx = 0;
+        kidState.passEnd = Math.max(1, kidState.animals.length - 1);
+        kidState.pendingSwap = false;
+      }
+
+      function renderQuickAddPalette() {
+        kidQuickPalette.innerHTML = '';
+        QUICK_ADD_ANIMALS.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'animal-pill-btn';
+          btn.innerHTML = `<span>${item.emoji} ${item.name}</span><span class="animal-pill-height">${item.height}</span>`;
+          btn.addEventListener('click', () => addAnimalToLineup(item.emoji, item.name, item.height));
+          kidQuickPalette.appendChild(btn);
+        });
+      }
+
+      function addAnimalToLineup(emoji, name, height) {
+        stopKidAutoPlay();
+        if (kidState.animals.length >= MAX_ANIMALS) {
+          SynthAudio.wrong();
+          kidSpeechBubble.classList.remove('celebrate');
+          kidSpeechBubble.innerHTML = 'Whoa! 10 friends is a full party! Tap <strong>&times;</strong> on any animal to make room!';
+          return;
+        }
+
+        const cleanName = (name || '').trim().slice(0, 16) || 'Friend';
+        const cleanHeight = Math.max(1, Math.min(10, parseInt(height, 10) || 5));
+        kidState.animals.push({ emoji, name: cleanName, height: cleanHeight });
+        resetKidScanCursor();
+        SynthAudio.pop();
+        kidSpeechBubble.innerHTML = `Yay! <strong>${emoji} ${escapeText(cleanName)} (Height ${cleanHeight})</strong> joined the lineup!`;
+        renderAnimals();
+      }
+
+      function removeAnimalFromLineup(idx) {
+        stopKidAutoPlay();
+        if (kidState.animals.length <= MIN_ANIMALS) {
+          SynthAudio.wrong();
+          kidSpeechBubble.innerHTML = 'We need at least 2 friends in the lineup to compare heights!';
+          return;
+        }
+        const [removed] = kidState.animals.splice(idx, 1);
+        resetKidScanCursor();
+        SynthAudio.pop();
+        kidSpeechBubble.innerHTML = `Bye-bye <strong>${removed.emoji} ${escapeText(removed.name)}</strong>! Now we have ${kidState.animals.length} friends ready to line up!`;
+        renderAnimals();
+      }
+
+      customAnimalHeight.addEventListener('input', (e) => {
+        customHeightBadge.textContent = e.target.value;
+      });
+
+      customAnimalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const emoji = customAnimalEmoji.value;
+        const selectedLabel = customAnimalEmoji.options[customAnimalEmoji.selectedIndex].text.replace(/^[^\s]+\s*/, '');
+        const chosenName = customAnimalName.value.trim() || selectedLabel;
+        const chosenHeight = parseInt(customAnimalHeight.value, 10);
+        addAnimalToLineup(emoji, chosenName, chosenHeight);
+        customAnimalName.value = '';
+      });
+
+      function isKidsSorted() {
+        for (let i = 0; i < kidState.animals.length - 1; i++) {
+          if (kidState.animals[i].height > kidState.animals[i + 1].height) return false;
+        }
+        return true;
+      }
+
+      function stopKidAutoPlay() {
+        kidState.playing = false;
+        if (kidState.timer) {
+          clearTimeout(kidState.timer);
+          kidState.timer = null;
+        }
+        kidAutoPlayBtn.textContent = 'Auto-Play Story 🎬';
+        kidAutoPlayBtn.className = 'kid-btn kid-btn-play';
+      }
+
+      function renderAnimals() {
+        const sortedNow = isKidsSorted();
+        const canRemove = kidState.animals.length > MIN_ANIMALS;
+        const sortedHeights = kidState.animals.map((a) => a.height).sort((a, b) => a - b);
+
+        kidSwapCounter.textContent = `Swaps Made: ${kidState.swaps}`;
+        kidPartyCounter.textContent = `Friends in Lineup: ${kidState.animals.length} / ${MAX_ANIMALS}`;
+        kidGoalText.textContent = `Goal: ${sortedHeights.join(' → ')} (Shortest to Tallest!)`;
+        kidCelebration.classList.toggle('show', sortedNow);
+        kidSpeechBubble.classList.toggle('celebrate', sortedNow);
+        kidNextStepBtn.disabled = sortedNow;
+
+        animalStage.innerHTML = '';
+        kidState.animals.forEach((animal, idx) => {
+          const slot = document.createElement('div');
+          slot.className = 'animal-slot';
+          if (sortedNow) slot.classList.add('sorted-ok');
+          else if (kidState.swapPair.includes(idx)) slot.classList.add('swapping');
+          else if (kidState.comparePair.includes(idx)) slot.classList.add('comparing');
+          else if (kidState.selectedIdx === idx) slot.classList.add('selected');
+
+          const pedHeight = 36 + animal.height * 14;
+          const safeName = escapeText(animal.name);
+          slot.innerHTML = `
+            <button type="button" class="animal-remove-btn ${canRemove ? '' : 'hidden'}" title="Remove ${safeName}" aria-label="Remove ${safeName}">&times;</button>
+            <div class="animal-emoji">${animal.emoji}</div>
+            <div class="animal-name">${safeName}</div>
+            <div class="animal-pedestal" style="height:${pedHeight}px;">${animal.height}</div>
+          `;
+
+          const removeBtn = slot.querySelector('.animal-remove-btn');
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeAnimalFromLineup(idx);
+          });
+
+          slot.addEventListener('click', () => handleAnimalClick(idx));
+          animalStage.appendChild(slot);
+        });
+      }
+
+      function handleAnimalClick(idx) {
+        stopKidAutoPlay();
+        kidState.comparePair = [];
+        kidState.swapPair = [];
+        kidState.pendingSwap = false;
+
+        if (isKidsSorted()) {
+          SynthAudio.kidChime();
+          kidSpeechBubble.innerHTML = '🎉 Everyone is already lined up neatly! Click <strong>Shuffle Friends 🎲</strong> or add a new friend above to play again!';
+          return;
+        }
+
+        if (kidState.selectedIdx === null) {
+          kidState.selectedIdx = idx;
+          SynthAudio.boop();
+          const a = kidState.animals[idx];
+          kidSpeechBubble.innerHTML = `You picked <strong>${a.emoji} ${escapeText(a.name)} (${a.height})</strong>! Now tap a neighbor right next to it to swap them!`;
+          renderAnimals();
+        } else if (kidState.selectedIdx === idx) {
+          kidState.selectedIdx = null;
+          SynthAudio.click();
+          kidSpeechBubble.innerHTML = 'Selection cleared! Tap any two neighbor animals to swap them, or click <strong>Next Magic Step ▶</strong>.';
+          renderAnimals();
+        } else if (Math.abs(kidState.selectedIdx - idx) === 1) {
+          const i1 = Math.min(kidState.selectedIdx, idx);
+          const i2 = Math.max(kidState.selectedIdx, idx);
+          const leftA = kidState.animals[i1];
+          const rightA = kidState.animals[i2];
+
+          [kidState.animals[i1], kidState.animals[i2]] = [kidState.animals[i2], kidState.animals[i1]];
+          kidState.swaps++;
+          kidState.selectedIdx = null;
+          kidState.swapPair = [i1, i2];
+          kidState.scanIdx = 0;
+          kidState.passEnd = Math.max(1, kidState.animals.length - 1);
+
+          if (isKidsSorted()) {
+            SynthAudio.kidChime();
+            kidSpeechBubble.innerHTML = `🎉 Woohoo! You swapped ${leftA.emoji} ${escapeText(leftA.name)} and ${rightA.emoji} ${escapeText(rightA.name)}, and now EVERY friend is lined up shortest to tallest!`;
+          } else {
+            SynthAudio.boop();
+            kidSpeechBubble.innerHTML = `Nice swap! 🔄 <strong>${rightA.emoji} ${escapeText(rightA.name)} (${rightA.height})</strong> and <strong>${leftA.emoji} ${escapeText(leftA.name)} (${leftA.height})</strong> traded places!`;
+          }
+          renderAnimals();
+        } else {
+          kidState.selectedIdx = idx;
+          SynthAudio.click();
+          const a = kidState.animals[idx];
+          kidSpeechBubble.innerHTML = `Oops! Bubble Sort only swaps neighbors right next to each other. Now <strong>${a.emoji} ${escapeText(a.name)} (${a.height})</strong> is picked — tap a neighbor beside it!`;
+          renderAnimals();
+        }
+      }
+
+      function runKidMagicStep() {
+        kidState.selectedIdx = null;
+        if (isKidsSorted()) {
+          stopKidAutoPlay();
+          SynthAudio.kidChime();
+          kidState.comparePair = [];
+          kidState.swapPair = [];
+          const orderStr = kidState.animals.map((a) => a.height).join(' → ');
+          kidSpeechBubble.innerHTML = `🎉 Yay! Everyone is lined up from shortest to tallest (${orderStr})!`;
+          renderAnimals();
+          return;
+        }
+
+        if (kidState.scanIdx >= kidState.passEnd) {
+          kidState.scanIdx = 0;
+          kidState.passEnd = Math.max(1, kidState.passEnd - 1);
+        }
+
+        const i = kidState.scanIdx;
+        const leftA = kidState.animals[i];
+        const rightA = kidState.animals[i + 1];
+
+        if (!leftA || !rightA) {
+          resetKidScanCursor();
+          return;
+        }
+
+        if (!kidState.pendingSwap) {
+          kidState.comparePair = [i, i + 1];
+          kidState.swapPair = [];
+          if (leftA.height > rightA.height) {
+            kidState.pendingSwap = true;
+            SynthAudio.barTone(leftA.height, 1, 10, false);
+            kidSpeechBubble.innerHTML = `Look! <strong>${leftA.emoji} ${escapeText(leftA.name)} (${leftA.height})</strong> is taller than <strong>${rightA.emoji} ${escapeText(rightA.name)} (${rightA.height})</strong>. Let's swap them so ${escapeText(rightA.name)} moves toward the front! 🔄`;
+          } else {
+            SynthAudio.click();
+            kidSpeechBubble.innerHTML = `Compare <strong>${leftA.emoji} ${escapeText(leftA.name)} (${leftA.height})</strong> and <strong>${rightA.emoji} ${escapeText(rightA.name)} (${rightA.height})</strong>. ${escapeText(leftA.name)} is already shorter, so they stay put! 👍`;
+            kidState.scanIdx++;
+          }
+          renderAnimals();
+        } else {
+          [kidState.animals[i], kidState.animals[i + 1]] = [kidState.animals[i + 1], kidState.animals[i]];
+          kidState.swaps++;
+          kidState.pendingSwap = false;
+          kidState.comparePair = [];
+          kidState.swapPair = [i, i + 1];
+          kidState.scanIdx++;
+
+          if (isKidsSorted()) {
+            stopKidAutoPlay();
+            SynthAudio.kidChime();
+            kidSpeechBubble.innerHTML = `🎉 Swapped! Now everyone is lined up neatly from shortest to tallest!`;
+          } else {
+            SynthAudio.boop();
+            kidSpeechBubble.innerHTML = `Swapped! 🔄 <strong>${rightA.emoji} ${escapeText(rightA.name)} (${rightA.height})</strong> stepped forward and <strong>${leftA.emoji} ${escapeText(leftA.name)} (${leftA.height})</strong> floated right!`;
+          }
+          renderAnimals();
+        }
+      }
+
+      function kidAutoTick() {
+        if (!kidState.playing) return;
+        kidState.timer = setTimeout(() => {
+          runKidMagicStep();
+          if (!isKidsSorted() && kidState.playing) {
+            kidAutoTick();
+          } else {
+            stopKidAutoPlay();
+          }
+        }, 1000);
+      }
+
+      function shuffleKidsAnimals(useDefaultOrder = false) {
+        stopKidAutoPlay();
+        if (useDefaultOrder || kidState.animals.length === 0) {
+          kidState.animals = BASE_ANIMALS.map((a) => ({ ...a }));
+        }
+        if (!useDefaultOrder) {
+          for (let attempt = 0; attempt < 8; attempt++) {
+            for (let i = kidState.animals.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [kidState.animals[i], kidState.animals[j]] = [kidState.animals[j], kidState.animals[i]];
+            }
+            if (!isKidsSorted()) break;
+          }
+        }
+        kidState.swaps = 0;
+        resetKidScanCursor();
+        kidSpeechBubble.innerHTML = `Hi friend! These ${kidState.animals.length} animals are all mixed up! Tap any 2 neighbors to swap them, add new friends above, or press <strong>Next Magic Step ▶</strong>!`;
+        renderAnimals();
+      }
+
+      kidNextStepBtn.addEventListener('click', () => {
+        stopKidAutoPlay();
+        runKidMagicStep();
+      });
+
+      kidAutoPlayBtn.addEventListener('click', () => {
+        if (kidState.playing) {
+          stopKidAutoPlay();
+        } else {
+          if (isKidsSorted()) shuffleKidsAnimals(false);
+          kidState.playing = true;
+          kidAutoPlayBtn.textContent = 'Pause Story ⏸';
+          kidAutoPlayBtn.className = 'kid-btn kid-btn-pause';
+          runKidMagicStep();
+          if (!isKidsSorted()) kidAutoTick();
+        }
+      });
+
+      kidShuffleBtn.addEventListener('click', () => {
+        SynthAudio.boop();
+        shuffleKidsAnimals(false);
+      });
+
+      kidResetDefaultBtn.addEventListener('click', () => {
+        SynthAudio.pop();
+        shuffleKidsAnimals(true);
+      });
+
+      /* ===================================================================
+         11. INITIALIZE EVERYTHING ON PAGE LOAD
+         =================================================================== */
+      window.addEventListener('DOMContentLoaded', () => {
+        initRace();
+        initStudio();
+        renderQuiz();
+        renderQuickAddPalette();
+        shuffleKidsAnimals(true);
+      });
+    })();
+  </script>
+</body>
+</html>
